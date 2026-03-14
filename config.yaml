@@ -1,0 +1,117 @@
+# =============================================================
+# PROFIT INVESTMENT BOT - MASTER CONFIGURATION
+# =============================================================
+
+# --- Exchange Settings ---
+# Paper mode (--paper flag or PAPER_TRADING=true in .env) connects to
+# the LIVE exchange for real market data but simulates all orders locally.
+# No testnet account needed.
+exchange:
+  name: "delta"                  # Primary: delta (Delta Exchange India)
+  testnet: false                 # Always false — paper mode handles simulation
+  market_type: "future"
+  default_leverage: 5            # Start conservative, scale up
+  max_leverage: 20
+
+# --- Trading Pairs ---
+trading:
+  symbols:
+    - "BTC/USDT"
+    - "ETH/USDT"
+    - "SOL/USDT"
+  timeframes:
+    primary: "5m"
+    secondary: "15m"
+    trend: "1h"
+
+# --- Capital & Risk Management ---
+# NOTE ON UNITS: Delta Exchange trades in USDT. When you deposit ₹1,000 INR,
+# it converts to approximately $12 USDT (at ₹83/USD). The bot tracks everything
+# in USDT internally. The daily report shows both USD and INR equivalents.
+capital:
+  initial_deposit_inr: 1000
+  principal_protection: true
+  principal_amount_usd: 12.0     # ₹1,000 ÷ 83 ≈ $12 USDT on exchange
+  usd_inr_rate: 83.0             # Updated at runtime if possible
+  max_risk_per_trade_pct: 2.0    # Max 2% of account per trade
+  daily_stop_loss_pct: 5.0       # Halt if daily loss > 5%
+  daily_profit_target_pct: 10.0  # Lock profits after 10% daily gain
+  profit_lock_pct: 50.0          # Lock 50% of daily profits
+  max_open_positions: 2
+  calibration_trades: 3          # First 3 trades = learning mode
+  calibration_size_pct: 25.0     # Use only 25% capital during calibration
+
+# --- Strategy Settings ---
+strategies:
+  scalper:
+    enabled: true
+    allocation_pct: 60.0
+    rsi_period: 14
+    rsi_overbought: 55           # Loosened from 70 → 55
+    rsi_oversold: 45             # Loosened from 30 → 45
+    ema_fast: 9
+    ema_slow: 21
+    atr_period: 14
+    atr_multiplier_sl: 1.5       # Stop-loss at 1.5x ATR
+    atr_multiplier_tp: 2.0       # Take-profit at 2.0x ATR (1.33:1 RR ratio)
+    min_volume_usdt: 0           # Disabled — volume filter in strategy is smarter
+    cooldown_seconds: 60         # For live trading
+    cooldown_candles: 2          # For backtesting (skip 2 candles after trade)
+    min_confidence: 0.2          # Low threshold — let more signals through
+    debug: false
+
+  momentum:
+    enabled: true
+    allocation_pct: 40.0
+    breakout_lookback: 10        # Reduced from 20 → 10 for more breakouts
+    volume_surge_multiplier: 1.3 # Reduced from 2.0 → 1.3
+    atr_period: 14
+    atr_multiplier_sl: 2.0       # Wide stop for breakout volatility
+    atr_multiplier_tp: 3.0       # Wide TP — let breakouts run
+    trailing_stop_pct: 2.0
+    min_rr_ratio: 1.0            # Minimum risk:reward ratio
+    adx_min: 15                  # Reduced from 20 → 15
+    cooldown_seconds: 60
+    cooldown_candles: 5          # Momentum needs more cooldown
+    min_confidence: 0.2
+    debug: false
+
+  grid:
+    enabled: false
+    allocation_pct: 30.0
+    grid_levels: 10
+    grid_spacing_pct: 0.5
+    order_size_pct: 10.0
+    cooldown_candles: 1
+
+  funding_rate:
+    enabled: false
+    allocation_pct: 20.0
+    min_funding_rate: 0.01
+    hedge_on_spot: false
+    cooldown_candles: 10
+
+# --- Telegram Alerts ---
+telegram:
+  enabled: true
+  alert_on_trade: true
+  alert_on_error: true
+  daily_report_time: "21:00"     # 9 PM IST daily report
+  critical_alerts: true
+
+# --- Database ---
+database:
+  url: "sqlite:///data/trades.db"
+
+# --- Scheduling ---
+schedule:
+  health_check_interval_sec: 300
+  data_refresh_sec: 10
+  report_time: "21:00"
+
+# --- Logging ---
+logging:
+  level: "INFO"
+  file: "logs/bot.log"
+  max_size_mb: 50
+  backup_count: 5
