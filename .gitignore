@@ -3,6 +3,17 @@ data/
 logs/
 __pycache__/
 *.pyc
+*.pyo
 .venv/
 venv/
+env/
 *.db
+*.sqlite3
+*.log
+.DS_Store
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+*.swp
